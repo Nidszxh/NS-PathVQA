@@ -120,7 +120,10 @@ def presence_log_odds(presence: torch.Tensor) -> torch.Tensor:
     probabilities. Unlike multi-class region-classification logits, their sign
     has presence semantics. Clamping keeps the transform finite at endpoints.
     """
-    p = presence.clamp(min=1e-6, max=1.0 - 1e-6)
+    # AMP keeps sigmoid outputs in fp16, where ``1.0 - 1e-6`` rounds to 1.0 and
+    # ``log1p(-p)`` becomes -inf. Promote before clamping so evidence stays
+    # finite even for saturated presence scores.
+    p = presence.to(torch.float32).clamp(min=1e-6, max=1.0 - 1e-6)
     return torch.log(p) - torch.log1p(-p)
 
 
@@ -300,7 +303,7 @@ def execute(
                             # score. softplus keeps a negative region logit from
                             # *suppressing* a correct ontology match.
                             max_conf = region_logits[i, :].max()
-                            symbolic_logits[i, fallback_idx] = F.softplus(max_conf)
+                            symbolic_logits[i, fallback_idx] = F.softplus(max_conf).to(symbolic_logits.dtype)
 
     # Yes/No: use the BCE-trained object-presence score as evidence.
     # A multi-class region logit's sign does not encode presence, so use the
@@ -332,8 +335,8 @@ def execute(
             else:
                 evidence = r_conf
             if yes_idx is not None and no_idx is not None:
-                symbolic_logits[i, yes_idx] = evidence
-                symbolic_logits[i, no_idx] = -evidence
+                symbolic_logits[i, yes_idx] = evidence.to(symbolic_logits.dtype)
+                symbolic_logits[i, no_idx] = (-evidence).to(symbolic_logits.dtype)
 
     # Attribute: symbolic_logits[b, answer_idx[attr_val]] = attr_logits[b, attr_val_idx]
     # where attr_val matches the answer vocab entry
@@ -350,7 +353,7 @@ def execute(
                 valid_attr_mask = mapping >= 0
                 if valid_attr_mask.any():
                     target_indices = mapping[valid_attr_mask]
-                    symbolic_logits[i, target_indices] = attr_logits[i, valid_attr_mask]
+                    symbolic_logits[i, target_indices] = attr_logits[i, valid_attr_mask].to(symbolic_logits.dtype)
 
     # Build trace from the evidence actually written. Count rows are no-ops,
     # and a branch selected for a row may still write nothing (non-region

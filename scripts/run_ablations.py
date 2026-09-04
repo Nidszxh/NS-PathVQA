@@ -9,6 +9,7 @@ import json
 import argparse
 import os
 import statistics
+import traceback
 from pathlib import Path
 
 
@@ -195,6 +196,7 @@ def main():
                 trainer.train()
             except Exception as e:
                 print(f"[{run_name}] Training failed: {e}")
+                print(traceback.format_exc())
                 record_run(summary, seed, {"status": "FAILED", "seed": seed, "error": str(e)})
                 prune_epoch_checkpoints(cfg)
                 continue
@@ -232,6 +234,7 @@ def main():
                 print(f"[{run_name}] Validation Accuracy: {metrics['accuracy']:.2f}%")
             except Exception as e:
                 print(f"[{run_name}] Evaluation failed: {e}")
+                print(traceback.format_exc())
                 record_run(summary, seed, {"status": "EVAL_FAILED", "seed": seed, "error": str(e)})
             prune_epoch_checkpoints(cfg)
 

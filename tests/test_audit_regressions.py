@@ -161,6 +161,80 @@ class TestDiffExecutorAutocast:
         assert torch.isfinite(logits).all()
 
 
+class TestHardExecutorAutocast:
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA AMP")
+    def test_attribute_assignment_under_fp16_autocast_does_not_crash(self):
+        # Regression: the hard executor's fp16 buffer rejected fp32 attribute
+        # logits on advanced-index assignment during full-data AMP training.
+        from pathvqa.models.protocols import SceneParserOutput
+        from pathvqa.symbolic.executor import build_attribute_mappings, build_region_mapping, execute
+        from pathvqa.symbolic.query_parser import Query
+        from pathvqa.symbolic.scene_parser import COLOR_VALUES
+
+        color = COLOR_VALUES[0]
+        answer_to_idx = {"lung": 0, color: 1, "yes": 2, "no": 3}
+        region_names = ["lung"]
+        queries = [
+            Query(qtype="identity", target="lung"),
+            Query(qtype="attribute", target="lung", attribute="color"),
+        ]
+
+        with torch.autocast(device_type="cuda", dtype=torch.float16):
+            scene = SceneParserOutput(
+                region_logits=torch.randn(2, 1, device="cuda"),
+                object_presence=torch.sigmoid(torch.randn(2, 1, device="cuda")),
+                color_logits=torch.randn(2, len(COLOR_VALUES), device="cuda", dtype=torch.float16),
+                shape_logits=None,
+                size_logits=None,
+            )
+            out = execute(
+                scene_logits=scene,
+                queries=queries,
+                region_names=region_names,
+                region_to_answer_idx=build_region_mapping(region_names, answer_to_idx).cuda(),
+                attribute_mappings={k: v.cuda() for k, v in build_attribute_mappings(answer_to_idx).items()},
+                answer_to_idx=answer_to_idx,
+                answer_vocab_size=len(answer_to_idx),
+                neural_logits=torch.randn(2, len(answer_to_idx), device="cuda"),
+            )
+
+        assert out.symbolic_logits.shape == (2, len(answer_to_idx))
+        assert torch.isfinite(out.symbolic_logits).all()
+
+    @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA AMP")
+    def test_saturated_fp16_presence_evidence_stays_finite(self):
+        # Regression: fp16 ``1.0 - 1e-6`` rounds to 1.0, making log1p(-p)
+        # -inf and poisoning PoE log-probs with NaN during full-data AMP.
+        from pathvqa.models.protocols import SceneParserOutput
+        from pathvqa.symbolic.executor import build_region_mapping, execute
+        from pathvqa.symbolic.query_parser import Query
+
+        answer_to_idx = {"lung": 0, "yes": 1, "no": 2}
+        region_names = ["lung"]
+        with torch.autocast(device_type="cuda", dtype=torch.float16):
+            scene = SceneParserOutput(
+                region_logits=torch.zeros(1, 1, device="cuda"),
+                object_presence=torch.ones(1, 1, device="cuda", dtype=torch.float16),
+                color_logits=None,
+                shape_logits=None,
+                size_logits=None,
+            )
+            out = execute(
+                scene_logits=scene,
+                queries=[Query(qtype="yes_no", target="lung")],
+                region_names=region_names,
+                region_to_answer_idx=build_region_mapping(region_names, answer_to_idx).cuda(),
+                attribute_mappings={},
+                answer_to_idx=answer_to_idx,
+                answer_vocab_size=len(answer_to_idx),
+                neural_logits=torch.zeros(1, len(answer_to_idx), device="cuda"),
+            )
+
+        assert torch.isfinite(out.symbolic_logits).all()
+        assert out.symbolic_logits[0, answer_to_idx["yes"]] > 0
+        assert out.symbolic_logits[0, answer_to_idx["no"]] < 0
+
+
 class TestDiffExecutorFallback:
     def test_missing_region_logits_returns_zeros(self):
         from pathvqa.symbolic.diff_executor import DifferentiableExecutor
