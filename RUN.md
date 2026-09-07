@@ -174,8 +174,8 @@ The evaluator reported 100% conformal coverage with an average set size of
 prediction set. CUDA deterministic mode is best-effort because some attention
 backward kernels are nondeterministic. The release manifest
 `outputs/canonical_seed42_release_manifest.json` records the checkpoint hash,
-dataset revision, runtime, and hashes for 88 source files. Generated outputs
-and checkpoints are gitignored. No files were staged or committed.
+dataset revision, runtime, and hashes for 88 source files. Raw evaluation files
+and checkpoints remain local. The figure allowlist is described below.
 
 The bounded smoke used a CPU configuration with `num_workers=0` after workers
 were unavailable in the restricted execution environment. It completed five
@@ -189,13 +189,41 @@ Protocol: deterministic, seed `42`, one seed per variant, full training splits, 
 
 If component-level effect claims are ever added, the protocol changes: rerun with several seeds (`--seeds 17 42 123`), report mean ± sample standard deviation and paired per-seed differences, and keep test evaluation until after selection.
 
+### Status (this workspace)
+
+A–I completed on seed 42 (validation-only, deterministic). A–D finished on **September 4, 2026**; E–I finished on **September 7, 2026** (E had one SIGKILL/OOM-style failure on its first attempt and was rerun). J/K were **not run by this agent** (assigned to teammates). No A–K run is currently active.
+
+| Variant | Status | Val acc | Best ep | Epochs | Wall | Checkpoint | Val artifact |
+|---|---|---:|---:|---:|---:|---|---|
+| A regex/hard/static | OK | 45.15% | 7 | 18 | 0.81 h | `checkpoints/A_regex_hard_static/seed_42/best_model.pt` | `outputs/ablations/A_regex_hard_static/seed_42_val.json` |
+| B regex/hard/learned gate | OK | 45.49% | 8 | 19 | 0.88 h | `checkpoints/B_regex_hard_learned_gate/seed_42/best_model.pt` | `outputs/ablations/B_regex_hard_learned_gate/seed_42_val.json` |
+| C learned/diff/learned gate | OK | 34.33% | 15 | 26 | 1.20 h | `checkpoints/C_learned_diff_learned_gate/seed_42/best_model.pt` | `outputs/ablations/C_learned_diff_learned_gate/seed_42_val.json` |
+| D learned/diff/static | OK | 34.51% | 14 | 25 | 1.15 h | `checkpoints/D_learned_diff_static/seed_42/best_model.pt` | `outputs/ablations/D_learned_diff_static/seed_42_val.json` |
+| E regex/diff/learned gate | OK | 45.52% | 7 | 18 | 0.49 h | `checkpoints/E_regex_diff_learned_gate/seed_42/best_model.pt` | `outputs/ablations/E_regex_diff_learned_gate/seed_42_val.json` |
+| F learned/hard/static | OK | 34.32% | 16 | 27 | 0.73 h | `checkpoints/F_learned_hard_static/seed_42/best_model.pt` | `outputs/ablations/F_learned_hard_static/seed_42_val.json` |
+| G regex/diff/static | OK | 45.12% | 13 | 24 | 0.64 h | `checkpoints/G_regex_diff_static/seed_42/best_model.pt` | `outputs/ablations/G_regex_diff_static/seed_42_val.json` |
+| H learned/hard/learned gate | OK | 34.62% | 27 | 38 | 1.18 h | `checkpoints/H_learned_hard_learned_gate/seed_42/best_model.pt` | `outputs/ablations/H_learned_hard_learned_gate/seed_42_val.json` |
+| I neural_only | OK | 34.56% | 22 | 33 | 0.71 h | `checkpoints/I_neural_only/seed_42/best_model.pt` | `outputs/ablations/I_neural_only/seed_42_val.json` |
+| J learned/diff/static, no LTN | ASSIGNED | — | — | — | — | — | — |
+| K learned/diff/static, no LTN/aux | ASSIGNED | — | — | — | — | — | — |
+
+Notes:
+- Single-seed descriptive results only. Do not interpret deltas as component effects.
+- A–I reports: `outputs/ablation_reports/{A..I}.md`; progress log: `outputs/ablation_todo.md`.
+- Merged aggregates: `outputs/ablation_results_seed42_A-I.json` (and `outputs/ablation_results_seed42.json` currently mirrors A–I). Per-variant aggregates `outputs/ablation_results_seed42_{A..I}.json` also exist.
+- E had one SIGKILL/OOM-style exit (exit -9) during an earlier attempt and was rerun cleanly; see `logs/ablation_E_seed_42_sigkill_runner.log` and `logs/ablation_E_seed_42_runner.log`.
+- I completed by early stopping (best epoch 22, stopped at epoch 32, 33 epochs logged). The runner log ended after the final evaluation summary; best-epoch/wall metadata was recorded from the checkpoint. E/F/G/H runner logs also omitted final summary lines; their best-epoch/epochs/wall values above are taken from checkpoints (source of truth).
+- The batch driver was stopped after H so J/K would not start; J/K remain for teammates.
+
+### Command (reference)
+
 Verify the command without launching it:
 
 ```bash
 python scripts/run_ablations.py --help
 ```
 
-Start the matrix only after the preconditions and gates pass:
+Start/resume the matrix only after the preconditions and gates pass:
 
 ```bash
 python scripts/run_ablations.py \
@@ -348,4 +376,13 @@ git diff --check
 git status --short
 ```
 
-Before submission, update [AUDIT.md](AUDIT.md) and any manuscript created for this run using verified artifacts. No manuscript file is currently present in this checkout. Do not claim completion for expert review, PathMMU, or the A–K matrix when their corresponding evidence is absent, and do not present single-seed matrix deltas as effects.
+Before submission, update [AUDIT.md](AUDIT.md) and any manuscript created for this run using verified artifacts. No manuscript file is currently present in this checkout. Do not claim completion for expert review, PathMMU, or J/K when their corresponding evidence is absent; A–I matrix results are single-seed descriptive only and must not be presented as component effects.
+
+
+## PathVQA validation figures
+
+[Pathology terms, image controls and answer confusion](outputs/figures/paper/evidence.pdf) · [Ablations, reliability and question types](outputs/figures/manuscript/manuscript.pdf)
+
+From the repository root with the project environment active, run `python scripts/plot_evidence.py` and `python scripts/plot_manuscript.py`. Both require the local canonical validation JSON, image controls and A–I validation predictions. Inspect exports before refreshing the release manifest. The Git allowlist includes seven preview PNGs and two combined PDFs. Run `python scripts/plot_runs.py` for the local training atlas under `outputs/figures/atlas/`. Individual vector files stay local.
+
+The paired plot in `image_flow.png` reports accuracy by question type and counts of lost and gained correct answers. Net change equals gains minus losses. Check the legend and numeric columns at README width.

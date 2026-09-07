@@ -4,8 +4,7 @@
 > `PROJECT.md`, `NOVELTIES.md`, `TODO.md`, and `NS-PATHVQA-AUDIT.md`.
 > Division of labor: **README.md** = quick start · **AGENTS.md** = working rules +
 > commands + config defaults · **CHANGELOG.md** (this file) = system reference,
-> novelty register, history, audit outcomes · **NS-PathVQA.md** = personal portfolio
-> write-up (not project docs).
+> novelty register, history and audit outcomes.
 
 ---
 
@@ -126,12 +125,12 @@ component benefit require the matched experiments and external validation.
 Matched ablations A–K: A–H are the full regex/learned parser × hard/differentiable
 executor × static/learned weighting factorial; I is neural-only; J disables LTN;
 K disables LTN and auxiliary symbolic losses. Definitions are in
-`src/pathvqa/utils/ablation.py`; runner `scripts/run_ablations.py --seeds 42 43 44`.
+`src/pathvqa/utils/ablation.py`; runner `scripts/run_ablations.py --seeds 42`.
 The retained `best_model.pt` predates explicit parser/executor config fields;
 `backfill_config()` maps it to regex + hard execution and static weighting
 (variant A). It is not a learned-gate checkpoint. Gate or parser/executor
 effects must be established with matched, repeated-seed runs before making a
-contribution claim.
+contribution claim. **Status (September 7, 2026):** A–I completed on seed 42 (validation-only, descriptive; A–D Sep 4, E–I Sep 7). J/K assigned to teammates and not run by this agent. See `RUN.md` §5 / `outputs/ablation_todo.md`.
 
 Audit proposals that remain **future work**: typed-relational scene graph,
 DeepProbLog-style probabilistic logic programs, cross-dataset transfer
@@ -207,8 +206,8 @@ two-variant debug smoke. None of these is the master run.
 The authorized canonical sequence completed: bounded smoke; a repaired 10-epoch
 diagnostic; canonical training; full validation/test checkpoint evaluation;
 actual, blank, shuffled, and image-only validation controls; paired
-image-cluster analysis; and release-manifest generation. The A–K matrix,
-expert adjudication, and PathMMU evaluation remain future work.
+image-cluster analysis; and release-manifest generation. Expert adjudication
+and PathMMU evaluation remain future work. The A–K matrix was run later (September 4–7, 2026, seed 42, descriptive): A–D completed September 4 and E–I completed September 7; J/K were assigned to teammates — see §10 and `RUN.md` §5.
 
 The initial canonical training attempt produced an infinite answer NLL at
 epoch 3. Diagnostics isolated the immediate fault to DSL non-candidate logits:
@@ -275,3 +274,40 @@ wrong / what changed.
 | `pyproject.toml` | ✅ | filterwarnings matched actual warning text ("Truncated File Read") |
 
 **Historical verification:** an earlier suite run had 260 passing tests and 86.5% coverage. Current implementation verification is recorded in `AUDIT.md`; do not treat that historical count as validation of current changes.
+
+## 10. A–K ablation matrix progress (September 4–7, 2026, seed 42, descriptive)
+
+The A–K matrix was run sequentially (deterministic, seed 42, full splits,
+validation-only) via `scratch/run_ablation_batch.py` wrapping
+`scripts/run_ablations.py --seeds 42 --keep-checkpoints best+last`.
+
+- **September 4, 2026:** A–D completed (A after fixing two AMP/NaN issues in the hard symbolic executor; see notes).
+- **September 7, 2026:** E–I completed. E failed once with SIGKILL/OOM-style exit (-9) during epoch 3 and was rerun cleanly. The batch driver was stopped after H so J/K would not start (J/K assigned to teammates); I finished normally and was finalized from checkpoint metadata.
+
+| Variant | Status | Val acc | Best ep | Epochs | Wall |
+|---|---|---:|---:|---:|---:|
+| A regex/hard/static | OK | 45.15% | 7 | 18 | 0.81 h |
+| B regex/hard/learned gate | OK | 45.49% | 8 | 19 | 0.88 h |
+| C learned/diff/learned gate | OK | 34.33% | 15 | 26 | 1.20 h |
+| D learned/diff/static | OK | 34.51% | 14 | 25 | 1.15 h |
+| E regex/diff/learned gate | OK | 45.52% | 7 | 18 | 0.49 h |
+| F learned/hard/static | OK | 34.32% | 16 | 27 | 0.73 h |
+| G regex/diff/static | OK | 45.12% | 13 | 24 | 0.64 h |
+| H learned/hard/learned gate | OK | 34.62% | 27 | 38 | 1.18 h |
+| I neural_only | OK | 34.56% | 22 | 33 | 0.71 h |
+| J learned/diff/static, no LTN | ASSIGNED | — | — | — | — |
+| K learned/diff/static, no LTN/aux | ASSIGNED | — | — | — | — |
+
+Evidence/notes:
+- Single-seed descriptive coverage only; **not** a component-effect estimate.
+- E first attempt exited `-9` (SIGKILL/OOM-like) during epoch 3 with no Python traceback/NaN; partial artifacts were cleaned and E reran successfully (`logs/ablation_E_seed_42_sigkill_runner.log`).
+- E/F/G/H/I runner logs ended before final summary lines; best-epoch/epochs/wall reported above were taken from checkpoints (source of truth). I early-stopped (`best_val_epoch=22`, `early_stop_counter=10` at epoch 32, 33 logged epochs, 0.71 h).
+- Artifacts: `outputs/ablation_todo.md`, `outputs/ablation_reports/{A..I}.md`, per-variant `outputs/ablation_results_seed42_{A..I}.json`, merged `outputs/ablation_results_seed42_A-I.json` / `outputs/ablation_results_seed42.json`.
+- No files staged/committed.
+
+
+## PathVQA validation figures
+
+[Pathology terms, image controls and answer confusion](outputs/figures/paper/evidence.pdf) · [Ablations, reliability and question types](outputs/figures/manuscript/manuscript.pdf)
+
+Seed 42 validation only. The vocabulary heatmap uses overlapping exact word matches. The paired accuracy plot aligns original and perturbed predictions by row, gold answer and image cluster. The calibration panel uses raw confidence. The intervals describe image sampling within one seed. Keep raw predictions, review images and checkpoint files local.

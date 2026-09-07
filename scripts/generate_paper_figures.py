@@ -19,10 +19,12 @@ import numpy as np
 
 def setup_style():
     """Setup matplotlib style for publication-ready figures."""
-    plt.style.use("ggplot")
+    plt.style.use("default")
     plt.rcParams.update(
         {
-            "font.family": "serif",
+            "font.family": "DejaVu Sans",
+            "axes.spines.top": False,
+            "axes.spines.right": False,
             "font.size": 12,
             "axes.labelsize": 14,
             "axes.titlesize": 16,
@@ -93,7 +95,7 @@ def plot_qtype_heatmap(eval_data: Dict[str, Any], out_dir: Path, mock: bool) -> 
     norm = np.divide(matrix, row_sums, out=np.zeros_like(matrix), where=row_sums > 0)
 
     fig, ax = plt.subplots(figsize=(6, 5))
-    im = ax.imshow(norm, cmap="Blues", vmin=0, vmax=1)
+    im = ax.imshow(np.ma.masked_where(np.broadcast_to(row_sums == 0, norm.shape), norm), cmap="Blues", vmin=0, vmax=1)
     plt.colorbar(im, ax=ax)
     ax.set_xticks(np.arange(len(labels)))
     ax.set_yticks(np.arange(len(labels)))
@@ -105,12 +107,12 @@ def plot_qtype_heatmap(eval_data: Dict[str, Any], out_dir: Path, mock: bool) -> 
             ax.text(
                 j,
                 i,
-                f"{norm[i, j]:.2f}",
+                f"{norm[i, j]:.2f}" if row_sums[i, 0] else "–",
                 ha="center",
                 va="center",
                 color="white" if norm[i, j] > 0.5 else "black",
             )
-    ax.set_title("Differentiable Query Classifier Confusion")
+    ax.set_title("Question routing by row fraction", pad=16)
     ax.set_xlabel("Predicted Soft Q-Type")
     ax.set_ylabel("True Regex Q-Type")
     if mock:
@@ -181,12 +183,22 @@ def plot_failure_taxonomy(eval_data: Dict[str, Any], out_dir: Path, mock: bool) 
     if not counts:
         return False
 
-    fig, ax = plt.subplots(figsize=(6, 6))
-    labels = list(counts)
-    values = [counts[k] for k in labels]
-    colors = plt.cm.Pastel1(np.linspace(0, 1, len(labels)))
-    ax.pie(values, labels=labels, colors=colors, autopct="%.1f%%", startangle=140, wedgeprops={"edgecolor": "white"})
-    ax.set_title("Error Taxonomy Breakdown")
+    fig, ax = plt.subplots(figsize=(6.5, 3.2))
+    total = sum(counts.values())
+    for i, (label, count) in enumerate(sorted(counts.items(), key=lambda item: -item[1])):
+        share = 100 * count / total
+        ax.barh(i, share, height=0.55, color="#006D77")
+        ax.text(103, i, f"{share:.1f}%  ({count:,})", va="center", fontsize=10)
+    ax.set(
+        yticks=range(len(counts)),
+        yticklabels=sorted(counts, key=counts.get, reverse=True),
+        xlim=(0, 138),
+        xticks=range(0, 101, 20),
+        xlabel="Share of classified errors (%)",
+    )
+    ax.invert_yaxis()
+    ax.set_title("Heuristic error categories", loc="left", pad=12)
+    ax.spines["bottom"].set_bounds(0, 100)
     if mock:
         _annotate_mock(fig)
     fig.savefig(out_dir / "fig5_failure_taxonomy.png")
@@ -208,8 +220,8 @@ def plot_calibration(eval_data: Dict[str, Any], out_dir: Path, mock: bool) -> bo
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.plot([0, 1], [0, 1], linestyle="--", color="grey", label="Perfect calibration")
     ax.plot(conf, acc, marker="o", color="#c44e52", label="Model")
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
+    ax.set_xlim(-0.025, 1.025)
+    ax.set_ylim(-0.025, 1.025)
     ece = calib.get("ece")
     title = "Calibration Reliability Diagram" + (f" (ECE={ece:.3f})" if ece is not None else "")
     ax.set_title(title)

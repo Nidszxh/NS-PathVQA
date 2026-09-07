@@ -8,12 +8,12 @@
 | Engineering gates (ruff, mypy, pytest) | Passing |
 | Retained-checkpoint reproduction and image controls | Complete; separate from canonical run |
 | Canonical seed-42 run, evaluation, controls, and manifest | Complete (August 30, 2026) |
-| A–K matrix (single seed, descriptive) | Not started; no training-seed variance is estimated |
+| A–K matrix (single seed, descriptive) | Partial (A–D Sep 4 2026, E–I Sep 7 2026; seed 42, validation-only). J/K assigned to teammates, not run by this agent |
 | Expert adjudication | Not done; package exported, no reviewer responses |
 | PathMMU external evaluation | Not done; requires approved dataset access |
 | Manuscript | Working draft, not submission-ready |
 
-**Decision:** The canonical seed-42 run and its prescribed evaluation/control/manifest stages are complete. The A–K matrix, expert adjudication, PathMMU evaluation, and manuscript/release work remain incomplete; the repository is not ready for conference submission. The canonical run is a single-seed result and does not establish clinical reliability.
+**Decision:** The canonical seed-42 run and its prescribed evaluation/control/manifest stages are complete. The A–K matrix is partially complete (A–I done, J/K assigned to teammates). Expert adjudication, PathMMU evaluation, and manuscript/release work remain incomplete; the repository is not ready for conference submission. Canonical and ablation results are single-seed and do not establish clinical reliability or component effects.
 
 ## 2. Retained checkpoint and contribution
 
@@ -95,7 +95,7 @@ The older 60.33% / 59.87% figures and the superseded 59.55% / 59.73% image-contr
 ### 5.1 Experimental validation: canonical run complete, A–K results outstanding
 - The A-K full factorial and controls (A-H parser x executor x weighting; I-K neural-only / loss controls) are implemented.
 - `scripts/run_ablations.py` defaults to seed 42 and `--keep-checkpoints best+last` (best weights plus the final-epoch snapshot, ~2.6 GB per run), preserves per-seed validation artifacts, and aggregates including failures. It does not select on test. Multiple seeds remain available via `--seeds` but are not part of the current protocol.
-- The canonical seed-42 run, full checkpoint validation/test evaluation, image controls, and release manifest are complete; the A–K matrix is **not started**. The canonical run used one RTX 4060 Laptop GPU and its measured runtime/provenance are recorded in `outputs/canonical_seed42.json` and `outputs/canonical_seed42_release_manifest.json`.
+- The canonical seed-42 run, full checkpoint validation/test evaluation, image controls, and release manifest are complete. The A–K matrix is **partially complete**: A–D finished September 4, 2026 and E–I finished September 7, 2026 (seed 42, validation-only, deterministic); J/K were not run by this agent. See `RUN.md` §5 and `outputs/ablation_todo.md`. The canonical run used one RTX 4060 Laptop GPU and its measured runtime/provenance are recorded in `outputs/canonical_seed42.json` and `outputs/canonical_seed42_release_manifest.json`.
 - Protocol: seed 42 across A–K, validation only. The result is descriptive coverage and must not be reported as a component-effect estimate; a single seed cannot separate a variant effect from seed noise.
 - If effect claims are added later, the protocol becomes repeated-seed: several seeds per variant, mean ± sample standard deviation, paired per-seed differences, and test evaluation only after selection. `scripts/select_recipe.py` refuses aggregates with fewer than two completed seeds so a single-seed ranking cannot be reported as a frozen recipe.
 
@@ -146,7 +146,7 @@ Artifacts: `outputs/canonical_seed42_image_dependence/val_{actual,blank,shuffled
 - The contribution is framed as a controlled system/evaluation study; novelty remains modest until matched ablations and external/expert evidence exist.
 
 ### 5.6 Manuscript, baselines, release
-- No manuscript file is present in the current workspace. A manuscript update remains necessary and should use the canonical artifacts while preserving the distinction from retained-checkpoint reproduction results. Still needed: the seed-42 A–K coverage matrix, expert and external validation, and venue formatting.
+- No manuscript file is present in the current workspace. A manuscript update remains necessary and should use the canonical artifacts while preserving the distinction from retained-checkpoint reproduction results. Still needed: merge/complete J/K and produce the full A–K analysis (A–I already complete: A–D Sep 4 2026, E–I Sep 7 2026; single-seed descriptive only), expert and external validation, and venue formatting.
 - `outputs/baselines.md` separates protocol-incompatible literature results and does not present them as matched baselines. Old unsupported numbers are excluded.
 - The canonical manifest `outputs/canonical_seed42_release_manifest.json` records SHA-256 hashes for 88 source files (including the current run documentation) and the canonical checkpoint, plus dataset revision and runtime metadata. Regenerate it after any future source or documentation edits before archiving a final release. Checkpoints/data are not committed to Git; a release archive or stable external location and license review are still needed before public release.
 
@@ -172,8 +172,15 @@ This section records code verification and the completed canonical run. Historic
 
 ## 7. Outstanding work (evidence or access, not unimplemented code)
 
-1. **A–K matrix (seed 42):** run the eleven variants once, validation only, and report the result as descriptive coverage with the single-seed limitation stated. Do not present the deltas as effects. If effect claims are added, switch to a repeated-seed protocol and re-derive the table.
+1. **A–K matrix (seed 42):** A–I completed (validation-only, descriptive). J/K remain assigned to teammates. After J/K complete, merge into `outputs/ablation_results_seed42.json`, run analysis, and report the full matrix with the single-seed limitation stated. Do not present deltas as effects. If effect claims are added, switch to a repeated-seed protocol and re-derive the table.
 2. **Image controls:** canonical seed-42 controls are complete. If a final recipe is selected after a future A–K/repeated-seed study, rerun controls for that selected checkpoint.
 3. **Expert adjudication:** conduct blinded review from `outputs/final_expert_review/`; no responses exist yet.
 4. **PathMMU:** run after an authorized download/access grant and required image assets; report scored coverage.
 5. **Manuscript and release:** update any manuscript tables/figures from the canonical artifacts; regenerate the manifest after documentation/manuscript edits; archive source/data/checkpoint artifacts; complete citations, venue formatting, license review, and release location.
+
+
+## PathVQA validation figures
+
+[Pathology terms, image controls and answer confusion](outputs/figures/paper/evidence.pdf) · [Ablations, reliability and question types](outputs/figures/manuscript/manuscript.pdf)
+
+Seed 42 validation only. The vocabulary heatmap uses overlapping exact word matches. The paired accuracy plot aligns original and perturbed predictions by row, gold answer and image cluster. The calibration panel uses raw confidence. The intervals describe image sampling within one seed. Keep raw predictions, review images and checkpoint files local.
