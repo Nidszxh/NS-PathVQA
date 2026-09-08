@@ -1,0 +1,231 @@
+{
+  "debug": false,
+  "seeds": [
+    42
+  ],
+  "deterministic": true,
+  "selected_ablations": [
+    "J",
+    "K"
+  ],
+  "matrix": {
+    "A": {
+      "query_parser": "regex",
+      "executor": "hard",
+      "weighting_strategy": "static"
+    },
+    "B": {
+      "query_parser": "regex",
+      "executor": "hard",
+      "weighting_strategy": "learned"
+    },
+    "C": {
+      "query_parser": "learned",
+      "executor": "differentiable",
+      "weighting_strategy": "learned"
+    },
+    "D": {
+      "query_parser": "learned",
+      "executor": "differentiable",
+      "weighting_strategy": "static"
+    },
+    "E": {
+      "query_parser": "regex",
+      "executor": "differentiable",
+      "weighting_strategy": "learned"
+    },
+    "F": {
+      "query_parser": "learned",
+      "executor": "hard",
+      "weighting_strategy": "static"
+    },
+    "G": {
+      "query_parser": "regex",
+      "executor": "differentiable",
+      "weighting_strategy": "static"
+    },
+    "H": {
+      "query_parser": "learned",
+      "executor": "hard",
+      "weighting_strategy": "learned"
+    },
+    "I": {
+      "query_parser": "learned",
+      "executor": "differentiable",
+      "weighting_strategy": "static",
+      "enabled": false,
+      "ltn_enabled": false,
+      "aux_region_weight": 0.0,
+      "aux_attr_weight": 0.0,
+      "aux_yn_weight": 0.0,
+      "ontology_sibling_weight": 0.0
+    },
+    "J": {
+      "query_parser": "learned",
+      "executor": "differentiable",
+      "weighting_strategy": "static",
+      "ltn_enabled": false
+    },
+    "K": {
+      "query_parser": "learned",
+      "executor": "differentiable",
+      "weighting_strategy": "static",
+      "ltn_enabled": false,
+      "aux_region_weight": 0.0,
+      "aux_attr_weight": 0.0,
+      "aux_yn_weight": 0.0,
+      "ontology_sibling_weight": 0.0
+    }
+  },
+  "labels": {
+    "A": "regex_hard_static",
+    "B": "regex_hard_learned_gate",
+    "C": "learned_diff_learned_gate",
+    "D": "learned_diff_static",
+    "E": "regex_diff_learned_gate",
+    "F": "learned_hard_static",
+    "G": "regex_diff_static",
+    "H": "learned_hard_learned_gate",
+    "I": "neural_only",
+    "J": "learned_diff_static_no_ltn",
+    "K": "learned_diff_static_no_aux"
+  },
+  "results": {
+    "J_learned_diff_static_no_ltn": {
+      "status": "OK",
+      "ablation": "J",
+      "label": "learned_diff_static_no_ltn",
+      "runs": {
+        "42": {
+          "status": "OK",
+          "seed": 42,
+          "checkpoint": "checkpoints\\J_learned_diff_static_no_ltn\\seed_42\\best_model.pt",
+          "validation_artifact": "outputs\\ablations\\J_learned_diff_static_no_ltn\\seed_42_val.json",
+          "accuracy": 60.04154018213772,
+          "correct": 3758,
+          "total": 6259,
+          "per_type_accuracy": {
+            "count": {
+              "accuracy": 28.571428571428573,
+              "correct": 6,
+              "total": 21
+            },
+            "identity": {
+              "accuracy": 26.556169429097604,
+              "correct": 721,
+              "total": 2715
+            },
+            "location": {
+              "accuracy": 78.239608801956,
+              "correct": 320,
+              "total": 409
+            },
+            "yes_no": {
+              "accuracy": 87.05844572896596,
+              "correct": 2711,
+              "total": 3114
+            }
+          }
+        }
+      },
+      "accuracy_mean": 60.04154018213772,
+      "accuracy_std": null,
+      "seed": 42,
+      "checkpoint": "checkpoints\\J_learned_diff_static_no_ltn\\seed_42\\best_model.pt",
+      "validation_artifact": "outputs\\ablations\\J_learned_diff_static_no_ltn\\seed_42_val.json",
+      "accuracy": 60.04154018213772,
+      "correct": 3758,
+      "total": 6259,
+      "per_type_accuracy": {
+        "count": {
+          "accuracy": 28.571428571428573,
+          "correct": 6,
+          "total": 21
+        },
+        "identity": {
+          "accuracy": 26.556169429097604,
+          "correct": 721,
+          "total": 2715
+        },
+        "location": {
+          "accuracy": 78.239608801956,
+          "correct": 320,
+          "total": 409
+        },
+        "yes_no": {
+          "accuracy": 87.05844572896596,
+          "correct": 2711,
+          "total": 3114
+        }
+      }
+    },
+    "K_learned_diff_static_no_aux": {
+      "status": "OK",
+      "ablation": "K",
+      "label": "learned_diff_static_no_aux",
+      "runs": {
+        "42": {
+          "status": "OK",
+          "seed": 42,
+          "checkpoint": "checkpoints\\K_learned_diff_static_no_aux\\seed_42\\best_model.pt",
+          "validation_artifact": "outputs\\ablations\\K_learned_diff_static_no_aux\\seed_42_val.json",
+          "accuracy": 60.329126058475794,
+          "correct": 3776,
+          "total": 6259,
+          "per_type_accuracy": {
+            "count": {
+              "accuracy": 23.80952380952381,
+              "correct": 5,
+              "total": 21
+            },
+            "identity": {
+              "accuracy": 26.408839779005525,
+              "correct": 717,
+              "total": 2715
+            },
+            "location": {
+              "accuracy": 77.26161369193154,
+              "correct": 316,
+              "total": 409
+            },
+            "yes_no": {
+              "accuracy": 87.92549775208735,
+              "correct": 2738,
+              "total": 3114
+            }
+          }
+        }
+      },
+      "accuracy_mean": 60.329126058475794,
+      "accuracy_std": null,
+      "seed": 42,
+      "checkpoint": "checkpoints\\K_learned_diff_static_no_aux\\seed_42\\best_model.pt",
+      "validation_artifact": "outputs\\ablations\\K_learned_diff_static_no_aux\\seed_42_val.json",
+      "accuracy": 60.329126058475794,
+      "correct": 3776,
+      "total": 6259,
+      "per_type_accuracy": {
+        "count": {
+          "accuracy": 23.80952380952381,
+          "correct": 5,
+          "total": 21
+        },
+        "identity": {
+          "accuracy": 26.408839779005525,
+          "correct": 717,
+          "total": 2715
+        },
+        "location": {
+          "accuracy": 77.26161369193154,
+          "correct": 316,
+          "total": 409
+        },
+        "yes_no": {
+          "accuracy": 87.92549775208735,
+          "correct": 2738,
+          "total": 3114
+        }
+      }
+    }
+  }
+}
